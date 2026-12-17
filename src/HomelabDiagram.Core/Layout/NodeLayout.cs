@@ -12,6 +12,8 @@ public sealed record PortAnchor(string PortId, Pt Top, Pt Bottom, bool OnRow)
     public (double Min, double Max)? SlideBottom { get; init; }
     /// <summary>Local y of the top of the jack, for a port on a port row (the second of two rows is lower).</summary>
     public double JackY { get; init; }
+    /// <summary>Local x of the middle of the jack, for a port on a port row (with two rows the cable meets the edge beside it).</summary>
+    public double JackX { get; init; }
 }
 
 /// <summary>An insert position inside a container: draw the marker at <see cref="Y"/>, insert at child <see cref="Index"/>.</summary>

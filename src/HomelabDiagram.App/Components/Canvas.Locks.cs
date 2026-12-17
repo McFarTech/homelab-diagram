@@ -51,7 +51,7 @@ public partial class Canvas
             if (r.Kind is "zone" or "group" or "item" or "service" or "hardware") yield return r.Rect;
         foreach (var a in n.Ports.Values)
         {
-            if (a.OnRow) yield return new Rect(a.Top.X - 26, a.JackY - 8, 52, 52);
+            if (a.OnRow) yield return new Rect(a.JackX - 26, a.JackY - 8, 52, 52);
             else
             {
                 yield return new Rect(a.Top.X - 14, a.Top.Y - 14, 28, 28);

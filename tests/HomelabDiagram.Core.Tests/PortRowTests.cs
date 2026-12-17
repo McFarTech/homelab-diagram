@@ -105,7 +105,7 @@ public class PortRowTests
     }
 
     [Fact]
-    public void Two_rows_put_the_odd_ports_on_top_and_the_even_ports_below_each_at_its_own_spot()
+    public void Two_rows_put_the_odd_ports_on_top_and_the_even_ports_straight_below_with_cables_apart()
     {
         string?[] names = ["Maple Gateway", "Studio Wi-Fi Access Point", "Automation Hub", "Living Room TV", null, "Garage Door Controller", "Backup NAS"];
         var one = Switch(names);
@@ -120,10 +120,12 @@ public class PortRowTests
             Assert.True(a.OnRow);
             Assert.Equal(i % 2 == 0 ? top : top + DeviceRenderer.RowPitch, a.JackY);
         }
-        // every cable meets the card at its own x, the lower port right of the one above it
+        // the lower jack sits straight under the upper one; their cables meet the card apart
+        Assert.Equal(layout.Ports["p1"].JackX, layout.Ports["p2"].JackX);
+        Assert.True(layout.Ports["p2"].JackX < layout.Ports["p3"].JackX);
         var xs = layout.Ports.Values.Select(a => a.Top.X).ToList();
         Assert.Equal(xs.Count, xs.Distinct().Count());
-        Assert.True(layout.Ports["p2"].Top.X > layout.Ports["p1"].Top.X && layout.Ports["p2"].Top.X < layout.Ports["p3"].Top.X);
+        Assert.True(layout.Ports["p1"].Top.X < layout.Ports["p2"].Top.X);
         // the card is taller for the second row and narrower than one row of seven
         Assert.True(layout.Height >= single.Height + DeviceRenderer.RowPitch - 1);
         Assert.True(layout.Width < single.Width);

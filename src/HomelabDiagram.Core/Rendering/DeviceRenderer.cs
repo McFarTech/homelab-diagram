@@ -19,6 +19,8 @@ internal sealed class DeviceRenderer(Draw d)
     private const double PortPitch = 54;
     /// <summary>From one row of jacks to the next on a card with two port rows (a jack, its ticks and both labels).</summary>
     public const double RowPitch = 100;
+    /// <summary>With two port rows, how far left (upper jack) or right (lower jack) of the column's middle a cable meets the card.</summary>
+    public const double StackedCableOffset = 10;
     /// <summary>Longest field line on a card; longer values end in "…".</summary>
     private const double FieldLineMax = 360;
     /// <summary>Closest a cable enters to a card's left or right end.</summary>
@@ -165,7 +167,7 @@ internal sealed class DeviceRenderer(Draw d)
         // icons and text lines: links into the card keep off them
         regions.Add(Block(8, B + 8, headerRight, band - 12));
 
-        // ---- port row (or two: odd ports on top, even ports below, like a rack switch)
+        // ---- port row (or two: odd ports on top, even ports straight below them, like a rack switch)
         var rowPorts = n.ShowPortRow ? n.Ports : [];
         if (rowPorts.Count > 0)
         {
@@ -189,11 +191,16 @@ internal sealed class DeviceRenderer(Draw d)
                 right = Math.Max(right, px + jw + 10);
                 if (under is not null)
                 {
-                    // the lower row sits half a jack to the right, so every port meets the card's edge at its own spot
+                    // the lower jack straight under the upper one (the wider of the two sets the column)
                     var uw = JackWidth(under);
-                    var ux = cx + (jw + 10) / 2;
-                    rows[1].Add((under, ux, uw));
-                    right = Math.Max(right, ux + uw / 2 + 10);
+                    if (uw > jw)
+                    {
+                        cx += (uw - jw) / 2;
+                        rows[0][^1] = (top, cx, jw);
+                        jw = uw;
+                        right = Math.Max(right, px + jw + 10);
+                    }
+                    rows[1].Add((under, cx, uw));
                 }
                 px += jw + 10;
                 prev = under?.Type ?? top.Type;
@@ -205,7 +212,10 @@ internal sealed class DeviceRenderer(Draw d)
                 for (var i = 0; i < rows[r].Count; i++)
                 {
                     var (port, cx, w) = rows[r][i];
-                    ports[port.Id] = new PortAnchor(port.Id, new Pt(cx, B), new Pt(cx, 0), true) { JackY = jy };   // bottom set below
+                    // two jacks in one column: their cables meet the card's edge a little left (upper) and right (lower)
+                    // of the column's middle, so they never lie on top of each other
+                    var ex = twoRows ? cx + (r == 0 ? -StackedCableOffset : StackedCableOffset) : cx;
+                    ports[port.Id] = new PortAnchor(port.Id, new Pt(ex, B), new Pt(ex, 0), true) { JackX = cx, JackY = jy };   // bottom set below
                     body.Add(Jack(n, port, cx, jy, w, room[i]));
                 }
             }
