@@ -1,5 +1,6 @@
 using System.Globalization;
 using HomelabDiagram.Core.Commands;
+using HomelabDiagram.Core.Layout;
 using HomelabDiagram.Core.Model;
 using HomelabDiagram.Core.Rendering;
 using HomelabDiagram.Core.Text;
@@ -140,5 +141,26 @@ public class PortRowTests
     {
         var p = Switch("a", "b");
         Assert.ThrowsAny<Exception>(() => p.Run(new SetNodeProps { Id = "sw", Props = new System.Text.Json.Nodes.JsonObject { ["portRows"] = 3 } }));
+    }
+
+    [Fact]
+    public void Hardware_tiles_go_side_by_side_with_columns()
+    {
+        var p = Switch("a");
+        var parts = new System.Text.Json.Nodes.JsonArray(
+            new System.Text.Json.Nodes.JsonObject { ["label"] = "Serial Number", ["value"] = "14B10C9A6V7935" },
+            new System.Text.Json.Nodes.JsonObject { ["label"] = "Firmware", ["value"] = "V02" },
+            new System.Text.Json.Nodes.JsonObject { ["label"] = "PSU", ["value"] = "internal" });
+        p = p.Run(new SetNodeProps { Id = "sw", Props = new System.Text.Json.Nodes.JsonObject { ["hardware"] = parts } });
+        var down = NodeRenderer.Render(new RenderContext(p), p.Find("sw")!);
+        var across = p.Run(new SetNodeProps { Id = "sw", Props = new System.Text.Json.Nodes.JsonObject { ["hardwareColumns"] = 3 } });
+        var side = NodeRenderer.Render(new RenderContext(across), across.Find("sw")!);
+
+        Rect TileOf(NodeLayout l, int i) => l.Regions.Single(r => r.Kind == "hardware" && r.Index == i).Rect;
+        // one below the other by default; with 3 columns all on one line, left to right, and the card is shorter
+        Assert.True(TileOf(down, 1).Y > TileOf(down, 0).Y);
+        Assert.Equal(TileOf(side, 0).Y, TileOf(side, 2).Y);
+        Assert.True(TileOf(side, 0).X < TileOf(side, 1).X && TileOf(side, 1).X < TileOf(side, 2).X);
+        Assert.True(side.Height < down.Height);
     }
 }

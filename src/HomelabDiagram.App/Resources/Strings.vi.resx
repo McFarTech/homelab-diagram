@@ -1569,6 +1569,9 @@
   <data name="Leave empty to fit the content" xml:space="preserve">
     <value>Để trống để vừa với nội dung</value>
   </data>
+  <data name="Left empty: one below the other. 2 or more puts them side by side." xml:space="preserve">
+    <value>Để trống: xếp từ trên xuống. Từ 2 trở lên: xếp cạnh nhau.</value>
+  </data>
   <data name="Left empty: up to 3 side by side. 1 puts them one below the other." xml:space="preserve">
     <value>Để trống: tối đa 3 mục cạnh nhau. Đặt 1 để xếp chúng chồng lên nhau.</value>
   </data>

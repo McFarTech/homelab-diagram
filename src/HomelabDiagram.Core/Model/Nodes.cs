@@ -138,6 +138,9 @@ public sealed record DeviceNode : Node
     /// them, like a rack switch. Missing or 1: one row.</summary>
     public int? PortRows { get; init; }
     public ImmutableList<HardwareItem> Hardware { get; init; } = [];
+    /// <summary>How many columns the hardware tiles are drawn in, side by side in list order (1–4; 1 = one below the other).
+    /// Missing: one below the other.</summary>
+    public int? HardwareColumns { get; init; }
     public ImmutableList<Service> Services { get; init; } = [];
     /// <summary>How many columns the services are drawn in, side by side in list order (1–4; 1 = one below the other).
     /// Missing: up to 3.</summary>

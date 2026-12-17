@@ -418,6 +418,13 @@
                   }
                 }
               },
+              "hardwareColumns": {
+                "description": "How many columns the hardware tiles are drawn in, side by side in list order (1–4; 1 = one below the other). Missing: one below the other.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
               "services": {
                 "type": "array",
                 "items": {

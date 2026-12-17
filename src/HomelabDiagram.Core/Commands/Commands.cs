@@ -147,6 +147,9 @@ public abstract record Command
     /// <summary>Most columns a device's services are drawn in.</summary>
     public const int MaxServiceColumns = 4;
 
+    /// <summary>Most columns a device's hardware tiles are drawn in.</summary>
+    public const int MaxHardwareColumns = 4;
+
     /// <summary>An absolute http:// or https:// address.</summary>
     public static bool IsWebUrl(string? s) =>
         Uri.TryCreate(s, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps);
@@ -174,6 +177,7 @@ public abstract record Command
                 CheckVlanRefs(p, d.Ssids.SelectMany(s => s.Vlans.Prepend(s.Vlan)));
                 CheckMembers(p, d);
                 if (d.ServiceColumns is < 1 or > MaxServiceColumns) throw Err($"serviceColumns must be 1–{MaxServiceColumns}");
+                if (d.HardwareColumns is < 1 or > MaxHardwareColumns) throw Err($"hardwareColumns must be 1–{MaxHardwareColumns}");
                 if (d.PortRows is < 1 or > 2) throw Err("portRows must be 1 or 2");
                 break;
             case InternetNode i: CheckPorts(p, i.Ports); break;

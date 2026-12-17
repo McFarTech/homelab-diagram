@@ -112,6 +112,18 @@ public class JsonTests
     }
 
     [Fact]
+    public void Hardware_columns_are_saved_and_checked()
+    {
+        var p = TestData.Small().Run(new SetNodeProps { Id = "srv", Props = new() { ["hardwareColumns"] = 2 } });
+        var json = ProjectJson.Serialize(p);
+        Assert.Contains("\"hardwareColumns\": 2", json);
+        Assert.Equal(2, ProjectJson.Deserialize(json).Find<DeviceNode>("srv")!.HardwareColumns);
+        Assert.DoesNotContain("hardwareColumns", ProjectJson.Serialize(TestData.Small()));
+        Assert.False(new SetNodeProps { Id = "srv", Props = new() { ["hardwareColumns"] = 0 } }.Apply(p).Ok);
+        Assert.False(new SetNodeProps { Id = "srv", Props = new() { ["hardwareColumns"] = 5 } }.Apply(p).Ok);
+    }
+
+    [Fact]
     public void Commands_round_trip()
     {
         var c = new Batch { Commands = [new MoveNode { Id = "pc", X = 1, Y = 2 }, new Connect { Link = new Link { Id = "", A = new("a", "1"), B = new("b", "2") } }] };
