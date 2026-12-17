@@ -275,6 +275,13 @@
                     "description": "Draw the jacks as a row on the card (switch, router). Otherwise cables attach to the card edge.",
                     "type": "boolean"
                   },
+                  "portRows": {
+                    "description": "Rows of jacks when showPortRow is on: 2 puts the odd ports on top and the even ports below them, like a rack switch. Missing or 1: one row.",
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
                   "hardware": {
                     "type": "array",
                     "items": {

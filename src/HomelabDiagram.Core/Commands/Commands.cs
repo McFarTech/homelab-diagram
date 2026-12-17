@@ -174,6 +174,7 @@ public abstract record Command
                 CheckVlanRefs(p, d.Ssids.SelectMany(s => s.Vlans.Prepend(s.Vlan)));
                 CheckMembers(p, d);
                 if (d.ServiceColumns is < 1 or > MaxServiceColumns) throw Err($"serviceColumns must be 1–{MaxServiceColumns}");
+                if (d.PortRows is < 1 or > 2) throw Err("portRows must be 1 or 2");
                 break;
             case InternetNode i: CheckPorts(p, i.Ports); break;
             case ZoneNode z:

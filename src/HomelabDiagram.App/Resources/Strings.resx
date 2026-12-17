@@ -1992,6 +1992,9 @@
   <data name="OS {0}" xml:space="preserve">
     <value>OS {0}</value>
   </data>
+  <data name="Odd ports on top, even ports below" xml:space="preserve">
+    <value>Odd ports on top, even ports below</value>
+  </data>
   <data name="On a trunk" xml:space="preserve">
     <value>On a trunk</value>
   </data>
@@ -3146,6 +3149,9 @@
   </data>
   <data name="Two or more cables between the same devices used as one link (LACP, a LAG): drawn side by side with a ring and one label." xml:space="preserve">
     <value>Two or more cables between the same devices used as one link (LACP, a LAG): drawn side by side with a ring and one label.</value>
+  </data>
+  <data name="Two rows of ports" xml:space="preserve">
+    <value>Two rows of ports</value>
   </data>
   <data name="Type" xml:space="preserve">
     <value>Type</value>

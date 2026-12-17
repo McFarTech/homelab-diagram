@@ -109,7 +109,7 @@ public partial class Canvas
         if (PortAt(p, onlyFree: true) is { } hit && !(hit.Node.Node.Id == mine.Node && hit.Anchor.PortId == mine.Port))
         {
             var r = hit.Anchor.OnRow
-                ? hit.Node.Abs(new Rect(hit.Anchor.Top.X - 29, hit.Node.BodyTop + 26, 58, 44))
+                ? hit.Node.Abs(new Rect(hit.Anchor.Top.X - 29, hit.Anchor.JackY - 4, 58, 44))
                 : new Rect(hit.Node.Abs(hit.Anchor.Top).X - 10, hit.Node.Abs(hit.Anchor.Top).Y - 10, 20, 20);
             return new Replug(hit.Node.Node.Id, hit.Anchor.PortId, r);
         }

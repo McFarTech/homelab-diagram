@@ -1992,6 +1992,9 @@
   <data name="OS {0}" xml:space="preserve">
     <value>Hệ điều hành {0}</value>
   </data>
+  <data name="Odd ports on top, even ports below" xml:space="preserve">
+    <value>Cổng lẻ ở trên, cổng chẵn ở dưới</value>
+  </data>
   <data name="On a trunk" xml:space="preserve">
     <value>Trên một trunk</value>
   </data>
@@ -3146,6 +3149,9 @@
   </data>
   <data name="Two or more cables between the same devices used as one link (LACP, a LAG): drawn side by side with a ring and one label." xml:space="preserve">
     <value>Hai cáp trở lên giữa cùng các thiết bị được dùng như một liên kết (LACP, một LAG): được vẽ cạnh nhau với một vòng tròn và một nhãn.</value>
+  </data>
+  <data name="Two rows of ports" xml:space="preserve">
+    <value>Hai hàng cổng</value>
   </data>
   <data name="Type" xml:space="preserve">
     <value>Loại</value>

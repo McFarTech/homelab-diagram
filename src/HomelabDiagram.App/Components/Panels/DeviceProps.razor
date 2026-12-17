@@ -48,6 +48,10 @@
     @if (Shown("ports", d.ShowPortRow))
     {
         <CheckField Label="@L["Show ports as a row"]" Value="d.ShowPortRow" Hint="@L["Like a switch: jacks with network ticks"]" ValueChanged="v => Set(d, d with { ShowPortRow = v })" />
+        @if (d.ShowPortRow)
+        {
+            <CheckField Label="@L["Two rows of ports"]" Value="d.PortRows == 2" Hint="@L["Odd ports on top, even ports below"]" ValueChanged="v => Set(d, d with { PortRows = v ? 2 : null })" />
+        }
     }
     <NumberField Label="@L["Minimum width"]" Value="d.W" Min="0" Step="8" Hint="@L["Leave empty to fit the content"]" ValueChanged="v => Set(d, d with { W = v })" />
     <OverlayPicker Overlays="OverlayNetworks" Selected="d.Overlays" Changed="v => Set(d, d with { Overlays = v })" />
