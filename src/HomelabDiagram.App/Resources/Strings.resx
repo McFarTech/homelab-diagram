@@ -1224,6 +1224,9 @@
   <data name="For Tailscale, ZeroTier and other mesh VPNs: devices and items are members instead of being cabled to it." xml:space="preserve">
     <value>For Tailscale, ZeroTier and other mesh VPNs: devices and items are members instead of being cabled to it.</value>
   </data>
+  <data name="For a firewall or router: every other network it has an address on, one line each on its card." xml:space="preserve">
+    <value>For a firewall or router: every other network it has an address on, one line each on its card.</value>
+  </data>
   <data name="For every cable of the bond; line width follows the speed" xml:space="preserve">
     <value>For every cable of the bond; line width follows the speed</value>
   </data>
@@ -2127,6 +2130,9 @@
   <data name="Other links" xml:space="preserve">
     <value>Other links</value>
   </data>
+  <data name="Other networks" xml:space="preserve">
+    <value>Other networks</value>
+  </data>
   <data name="Outline" xml:space="preserve">
     <value>Outline</value>
   </data>
@@ -2417,6 +2423,9 @@
   </data>
   <data name="Remove label {0}" xml:space="preserve">
     <value>Remove label {0}</value>
+  </data>
+  <data name="Remove network" xml:space="preserve">
+    <value>Remove network</value>
   </data>
   <data name="Remove tag {0}" xml:space="preserve">
     <value>Remove tag {0}</value>

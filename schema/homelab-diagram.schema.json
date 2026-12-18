@@ -878,6 +878,34 @@
                   }
                 }
               },
+              "networks": {
+                "description": "The networks it is on with an address of its own, besides its main one: a firewall's or router VM's interfaces. Drawn as a line each on its card (network, address, note), above the rows.",
+                "type": "array",
+                "items": {
+                  "description": "A network an item is on (a firewall's interface): the network's key, its address there and a note (the interface's name, what it does).",
+                  "type": "object",
+                  "properties": {
+                    "vlan": {
+                      "description": "The network's key.",
+                      "type": "string"
+                    },
+                    "ip": {
+                      "description": "The item's address in that network.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "note": {
+                      "description": "The interface's name or what it does there (igc1 · DHCP).",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
               "column": {
                 "description": "Zone column (0-based) when the item sits directly in a zone, without a group.",
                 "type": "integer"

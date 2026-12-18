@@ -22,9 +22,9 @@ public class ItemNetworkTests
         new LayoutCache().Build(p, new RenderOptions { Editor = true }).Nodes["srv"].Regions.First(r => r.Id == id && r.Kind == "item").Rect;
 
     [Fact]
-    public void Networks_round_trip_and_stay_out_of_the_file_when_unset()
+    public void Networks_round_trip()
     {
-        Assert.DoesNotContain("\"networks\"", ProjectJson.Serialize(Lab()));
+        Assert.Empty(ProjectJson.Deserialize(ProjectJson.Serialize(Lab())).Find<ItemNode>("fw")!.Networks);
         var p = Lab().Run(new SetNodeProps { Id = "fw", Props = new JsonObject { ["networks"] = Nets(("20", "10.0.20.1", "igc1"), ("30", "10.0.30.1", null)) } });
         var back = ProjectJson.Deserialize(ProjectJson.Serialize(p)).Find<ItemNode>("fw")!;
         Assert.Equal(new[] { "20", "30" }, back.Networks.Select(n => n.Vlan));

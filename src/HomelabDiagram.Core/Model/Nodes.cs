@@ -443,16 +443,19 @@ public sealed partial record PoolVdev
     private static partial System.Text.RegularExpressions.Regex CountPrefix();
 }
 
-/// <summary>A row inside an item: an app in a container, a dataset or share in a pool.</summary>
 /// <summary>A network an item is on (a firewall's interface): the network's key, its address there and a note (the
 /// interface's name, what it does).</summary>
 public sealed record ItemNetwork
 {
+    /// <summary>The network's key.</summary>
     public string Vlan { get; init; } = "";
+    /// <summary>The item's address in that network.</summary>
     public string? Ip { get; init; }
+    /// <summary>The interface's name or what it does there (igc1 · DHCP).</summary>
     public string? Note { get; init; }
 }
 
+/// <summary>A row inside an item: an app in a container, a dataset or share in a pool.</summary>
 public sealed record ItemRow
 {
     public string? Icon { get; init; }
