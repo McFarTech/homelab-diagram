@@ -106,7 +106,7 @@ public class PortRowTests
     }
 
     [Fact]
-    public void Two_rows_put_the_odd_ports_on_top_and_the_even_ports_straight_below_and_lead_cables_from_the_far_side_into_their_jack()
+    public void Two_rows_put_the_odd_ports_on_top_and_the_even_ports_straight_below_and_cables_run_into_the_middle_of_their_jack()
     {
         string?[] names = ["Maple Gateway", "Studio Wi-Fi Access Point", "Automation Hub", "Living Room TV", null, "Garage Door Controller", "Backup NAS"];
         var one = Switch(names);
@@ -128,20 +128,26 @@ public class PortRowTests
         foreach (var xs in new[] { layout.Ports.Values.Select(a => a.Top.X).ToList(), layout.Ports.Values.Select(a => a.Bottom.X).ToList() })
             Assert.Equal(xs.Count, xs.Distinct().Count());
         // from its own side a cable meets the edge right over (under) the jack; from the other side it meets it in the gap
-        // beside the column, between this jack and the next column's, and a lead takes it on into the jack's side
+        // beside the column, between this jack and the next column's
         Assert.Equal(upper.JackX, upper.Top.X);
         Assert.Equal(lower.JackX, lower.Bottom.X);
-        Assert.Null(upper.Lead(true));
-        Assert.Null(lower.Lead(false));
         Assert.True(lower.Top.X > lower.JackX + lower.JackW / 2 && lower.Top.X < layout.Ports["p3"].JackX - layout.Ports["p3"].JackW / 2);
         Assert.True(upper.Bottom.X < upper.JackX - upper.JackW / 2);
-        var down = lower.Lead(true)!;
+        // every lead ends in the middle of its jack
+        foreach (var a in new[] { upper, lower })
+            foreach (var fromAbove in new[] { true, false })
+                Assert.Contains(new Pt(a.JackX, a.JackY + 18), a.Lead(fromAbove)!.SelectMany(piece => piece));
+        // from the other row's side: one piece, down the gap, then into the jack
+        var down = Assert.Single(lower.Lead(true)!);
         Assert.Equal(lower.Top, down[0]);
-        Assert.Equal(new Pt(lower.JackX + lower.JackW / 2, lower.JackY + 18), down[^1]);
-        var up = upper.Lead(false)!;
-        Assert.Equal(new Pt(upper.JackX - upper.JackW / 2, upper.JackY + 18), up[^1]);
-        // one row: no leads
-        Assert.All(single.Ports.Values, a => { Assert.Null(a.Lead(true)); Assert.Null(a.Lead(false)); });
+        Assert.Equal(new Pt(lower.Top.X, lower.JackY + 18), down[1]);
+        // from its own side: straight in, broken where it would cross the port's number
+        var straight = upper.Lead(true)!;
+        Assert.Equal(2, straight.Count);
+        Assert.All(straight.SelectMany(piece => piece), q => Assert.Equal(upper.JackX, q.X));
+        Assert.DoesNotContain(straight, piece => piece.Min(q => q.Y) < upper.JackY - 7 && piece.Max(q => q.Y) > upper.JackY - 7);
+        // one row: straight in from either side
+        Assert.All(single.Ports.Values, a => Assert.All(a.Lead(true)!.Concat(a.Lead(false)!).SelectMany(piece => piece), q => Assert.Equal(a.JackX, q.X)));
         // the card is taller for the second row and narrower than one row of seven
         Assert.True(layout.Height >= single.Height + DeviceRenderer.RowPitch - 1);
         Assert.True(layout.Width < single.Width);
@@ -177,5 +183,8 @@ public class PortRowTests
         Assert.Equal(TileOf(side, 0).Y, TileOf(side, 2).Y);
         Assert.True(TileOf(side, 0).X < TileOf(side, 1).X && TileOf(side, 1).X < TileOf(side, 2).X);
         Assert.True(side.Height < down.Height);
+        // a cable from below would cross the tiles: it stops at the edge; from above it runs into the jack
+        Assert.Null(side.Ports["p1"].Lead(false));
+        Assert.NotNull(side.Ports["p1"].Lead(true));
     }
 }

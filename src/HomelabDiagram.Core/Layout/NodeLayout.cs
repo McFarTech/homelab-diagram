@@ -16,20 +16,34 @@ public sealed record PortAnchor(string PortId, Pt Top, Pt Bottom, bool OnRow)
     public double JackX { get; init; }
     /// <summary>Width of the jack, for a port on a port row.</summary>
     public double JackW { get; init; }
+    /// <summary>Nothing is drawn under the port row, so a cable from below may be drawn up into the jack.</summary>
+    public bool LeadBelow { get; init; }
 
     /// <summary>
-    /// For a cable that meets the card at the edge <paramref name="fromAbove"/>, in local coordinates: the way on from that
-    /// edge into the jack (down or up the gap beside its column, then into its side), or null when the cable meets the edge
-    /// right over or under the jack (a single port row, or the jack's own side of two rows).
+    /// For a cable that meets the card at the edge <paramref name="fromAbove"/>: the way on from that edge into the middle of
+    /// the jack, in local coordinates, as pieces drawn one by one (none from below when the card has more under the row). Straight in from the jack's own side, with breaks where it
+    /// would cross the port's number, its VLAN marks or the name under it; from the other row's side, along the gap beside
+    /// its column, then into the jack. Null for ports that aren't on a port row.
     /// </summary>
-    public IReadOnlyList<Pt>? Lead(bool fromAbove)
+    public IReadOnlyList<IReadOnlyList<Pt>>? Lead(bool fromAbove)
     {
-        if (!OnRow || JackW <= 0) return null;
+        if (!OnRow || JackW <= 0 || (!fromAbove && !LeadBelow)) return null;
         var at = fromAbove ? Top : Bottom;
-        if (Math.Abs(at.X - JackX) < 1) return null;
-        var y = JackY + 18;
-        var side = at.X > JackX ? JackX + JackW / 2 : JackX - JackW / 2;
-        return [at, new Pt(at.X, y), new Pt(side, y)];
+        var mid = new Pt(JackX, JackY + 18);
+        if (Math.Abs(at.X - JackX) >= 1) return [[at, new Pt(at.X, mid.Y), mid]];
+        var skip = fromAbove
+            ? new (double Lo, double Hi)[] { (JackY - 19, JackY - 2) }                  // the port's number
+            : new (double Lo, double Hi)[] { (JackY + 38, JackY + 52), (JackY + 62, JackY + 79) };   // VLAN marks, the name under the jack
+        var (lo, hi) = (Math.Min(at.Y, mid.Y), Math.Max(at.Y, mid.Y));
+        var pieces = new List<IReadOnlyList<Pt>>();
+        var y = lo;
+        foreach (var (sLo, sHi) in skip.Where(s => s.Hi > lo && s.Lo < hi).OrderBy(s => s.Lo))
+        {
+            if (sLo > y) pieces.Add([new Pt(JackX, y), new Pt(JackX, sLo)]);
+            y = Math.Max(y, sHi);
+        }
+        if (hi > y) pieces.Add([new Pt(JackX, y), new Pt(JackX, hi)]);
+        return pieces;
     }
 }
 

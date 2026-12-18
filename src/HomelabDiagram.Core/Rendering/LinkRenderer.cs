@@ -110,8 +110,8 @@ public static class LinkRenderer
     }
 
     /// <summary>
-    /// A cable's way on across the card to a jack in the far one of two port rows: from where it meets the edge, along the gap
-    /// beside the jack's column into the jack's side, drawn like the cable (thinner) over the card. Null when neither end needs one.
+    /// A cable's way on across the card into the middle of a jack on a port row (<see cref="PortAnchor.Lead"/>): drawn like
+    /// the cable, thinner, over the card, so it is plain which jack it is plugged into. Null when neither end is on a port row.
     /// </summary>
     public static SvgEl? Leads(DiagramLayout layout, RoutedLink rc)
     {
@@ -122,17 +122,21 @@ public static class LinkRenderer
         foreach (var (end, port) in new[] { (rc.A, c.A.Port), (rc.B, c.B.Port) })
         {
             if (!end.OnRow || port is null || !layout.Nodes.TryGetValue(end.NodeId, out var node)
-                || !node.Ports.TryGetValue(port, out var anchor) || anchor.Lead(end.FromAbove) is not { } lead) continue;
+                || !node.Ports.TryGetValue(port, out var anchor) || anchor.Lead(end.FromAbove) is not { } pieces) continue;
             // the lead is in the card's coordinates; the end point is where it meets the card (also while the card is dragged)
-            var (dx, dy) = (end.Point.X - lead[0].X, end.Point.Y - lead[0].Y);
-            var pts = lead.Select(p => new Pt(p.X + dx, p.Y + dy)).ToList();
+            var at = end.FromAbove ? anchor.Top : anchor.Bottom;
+            var (dx, dy) = (end.Point.X - at.X, end.Point.Y - at.Y);
             var d = new Draw(ctx);
             var look = LookOf(ctx, c);
             g ??= d.Group("cable-lead").A("data-cable", c.Id);
-            // thinner than the cable, to fit the 10 px gap between the columns
-            g.Add(c.Kind == LinkKind.Cable
-                ? look.Trunk ? d.Trunk(pts, 5, r: 4) : d.Line(pts, look.Color, Math.Min(look.Width, 3), r: 4)
-                : d.Line(pts, look.Trunk ? ctx.Theme.Muted : look.Color, 1.6, r: 4));
+            foreach (var piece in pieces)
+            {
+                var pts = piece.Select(p => new Pt(p.X + dx, p.Y + dy)).ToList();
+                // thinner than the cable, to fit the 10 px gap between the columns
+                g.Add(c.Kind == LinkKind.Cable
+                    ? look.Trunk ? d.Trunk(pts, 5, r: 4) : d.Line(pts, look.Color, Math.Min(look.Width, 3), r: 4)
+                    : d.Line(pts, look.Trunk ? ctx.Theme.Muted : look.Color, 1.6, r: 4));
+            }
         }
         return g;
     }
