@@ -490,6 +490,7 @@ internal static class ReadTools
             (on.Count(n => n is DeviceNode), "devices"),
             (on.Count(n => n is ItemNode), "items"),
             (on.Count(n => n is ItemNode { Vlan: null }), "items through their zone or device"),
+            (p.Nodes.Count(n => n is ItemNode i && i.Networks.Any(x => x.Vlan == v.Id)), "items' other networks (a firewall's interfaces)"),
             (p.Nodes.Count(n => n is ZoneNode z && z.Vlan == v.Id), "zones"),
             (untagged, "untagged ports"),
             (tagged, "tagged ports"),

@@ -207,6 +207,9 @@ public sealed record ItemNode : Node
     public string? ClusterNode { get; init; }
     /// <summary>One row per app, dataset or share inside the item.</summary>
     public ImmutableList<ItemRow> Rows { get; init; } = [];
+    /// <summary>The networks it is on with an address of its own, besides its main one: a firewall's or router VM's
+    /// interfaces. Drawn as a line each on its card (network, address, note), above the rows.</summary>
+    public ImmutableList<ItemNetwork> Networks { get; init; } = [];
     /// <summary>Zone column (0-based) when the item sits directly in a zone, without a group.</summary>
     public int Column { get; init; }
     /// <summary>How many columns the items inside it are laid out in, on a wide card directly in a device (1–4; missing: one).
@@ -441,6 +444,15 @@ public sealed partial record PoolVdev
 }
 
 /// <summary>A row inside an item: an app in a container, a dataset or share in a pool.</summary>
+/// <summary>A network an item is on (a firewall's interface): the network's key, its address there and a note (the
+/// interface's name, what it does).</summary>
+public sealed record ItemNetwork
+{
+    public string Vlan { get; init; } = "";
+    public string? Ip { get; init; }
+    public string? Note { get; init; }
+}
+
 public sealed record ItemRow
 {
     public string? Icon { get; init; }

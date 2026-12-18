@@ -581,7 +581,8 @@ internal sealed class DeviceRenderer(Draw d)
         if (gst.HasPool) return (_pool ??= new PoolRenderer(d, this)).Box(gst, x, y, w, card: true, null, extra);
         var g = d.Group("item-card");
         var col = Ctx.VlanColor(gst.Vlan, T.TrunkBorder);
-        var h = 84 + (gst.Rows.Count > 0 ? 8 + gst.Rows.Count * 21 : 0);
+        var netH = NetworksHeight(gst);
+        var h = 84 + netH + (gst.Rows.Count > 0 ? 8 + gst.Rows.Count * 21 : 0);
         g.Add(d.Rect(x, y, w, h + extra, rx: 12, fill: T.Panel, stroke: col + "99", sw: 1.5));
         g.Add(d.Icon(ZoneRenderer.IconOf(gst), x + 16, y + 14, 34));
         if (gst.Docker) g.Add(DockerBadge(x + 2, y + 2));
@@ -605,9 +606,39 @@ internal sealed class DeviceRenderer(Draw d)
             typeW = d.Width(type, 12, 500, true) + 12;
         }
         g.Add(d.Text(x + 60, y + 69, note, 12.5, T.Muted, maxWidth: w - 74 - typeW));
+        for (var k = 0; k < gst.Networks.Count; k++)
+            g.Add(NetworkLine(gst.Networks[k], x + 18, y + 84 + k * NetLineH, w - 36));
         for (var k = 0; k < gst.Rows.Count; k++)
-            g.Add(Row(gst.Rows[k], x + 18, y + 84 + k * 21, 160, w - 36));
+            g.Add(Row(gst.Rows[k], x + 18, y + 84 + netH + k * 21, 160, w - 36));
         return (g, h);
+    }
+
+    private const double NetLineH = 21;
+
+    /// <summary>Room the item's other networks take on its card (none: 0).</summary>
+    private static double NetworksHeight(ItemNode gst) => gst.Networks.Count > 0 ? 8 + gst.Networks.Count * NetLineH : 0;
+
+    /// <summary>
+    /// One of an item's other networks (a firewall's interface): a bar in the network's colour, its tag and name
+    /// ("VLAN 10 · Servers"), then the item's address there in that colour and the note.
+    /// </summary>
+    private SvgEl NetworkLine(ItemNetwork net, double x, double y, double w)
+    {
+        var g = d.Group("item-network");
+        var col = Ctx.VlanColor(net.Vlan);
+        g.Add(d.Fill(x + 4, y + 2, 5, 14, col, 1.5));
+        const double addrDx = 190;
+        g.Add(d.Text(x + 18, y + 13, Ctx.VlanTag(net.Vlan), 12.5, T.Text, 600, maxWidth: addrDx - 26));
+        var ax = x + addrDx;
+        if (!string.IsNullOrWhiteSpace(net.Ip))
+        {
+            var ip = Ctx.Sub(net.Ip!);
+            g.Add(d.Text(ax, y + 13, ip, 11.5, col, 500, mono: true, maxWidth: w - addrDx));
+            ax += d.Width(ip, 11.5, 500, true) + 10;
+        }
+        if (!string.IsNullOrWhiteSpace(net.Note) && ax < x + w - 20)
+            g.Add(d.Text(ax, y + 13, net.Note, 11.5, T.Muted, maxWidth: x + w - ax));
+        return g;
     }
 
     /// <summary>Room for the note on an item card <paramref name="w"/> wide (the type at the right takes some, unless the note

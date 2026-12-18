@@ -51,6 +51,9 @@ public static class ProjectValidator
             var own = n switch { DeviceNode d => d.Vlan, ZoneNode z => z.Vlan, ItemNode i => i.Vlan, AreaNode a => a.Vlan, _ => null };
             if (own is not null && !vlans.ContainsKey(own))
                 yield return new Problem(N("{0} is on the network “{1}”, which doesn't exist"), [Name(n), own], n.Id);
+            if (n is ItemNode item)
+                foreach (var v in item.Networks.Select(x => x.Vlan).Where(v => !vlans.ContainsKey(v)))
+                    yield return new Problem(N("{0} is on the network “{1}”, which doesn't exist"), [Name(n), v], n.Id);
             if (n is DeviceNode dev)
                 foreach (var s in dev.Ssids)
                     foreach (var v in s.Vlans.Prepend(s.Vlan).OfType<string>().Where(v => !vlans.ContainsKey(v)))
@@ -198,16 +201,26 @@ public static class Problems
                 case DeviceNode d:
                     (text, network) = (d.Ip, d.Vlan);
                     break;
-                case ItemNode i when i.Ip is { } own && !own.TrimStart().StartsWith('.'):
-                    text = own;
+                case ItemNode i:
+                    // its own address, unless it is a zone's short one (".49"); its other networks are checked below
+                    text = i.Ip is { } own && !own.TrimStart().StartsWith('.') ? own : null;
                     // inside a VM or container: like on a device, its addresses may be the guest's own (Docker's bridge)
-                    network = i.Vlan ?? (p.Find(i.Parent ?? "") is ItemNode ? null : ZoneVlan(p, i));
+                    network = text is null ? null : i.Vlan ?? (p.Find(i.Parent ?? "") is ItemNode ? null : ZoneVlan(p, i));
                     break;
                 default:
                     continue;
             }
-            if (network is null || p.FindVlan(network) is not { Overlay: false } v) continue;
-            if (Redactor.ParseIp(text) is not { } ip || Redactor.ParseSubnet(v.Subnet) is not { } subnet) continue;
+            foreach (var problem in Outside(n, text, network)) yield return problem;
+            // an item's other networks (a firewall's interfaces): each address in its own network
+            if (n is ItemNode withNets)
+                foreach (var x in withNets.Networks.Where(w => w.Ip is { } a && !a.TrimStart().StartsWith('.')))
+                    foreach (var problem in Outside(n, x.Ip, x.Vlan)) yield return problem;
+        }
+
+        IEnumerable<Problem> Outside(Node n, string? text, string? network)
+        {
+            if (network is null || p.FindVlan(network) is not { Overlay: false } v) yield break;
+            if (Redactor.ParseIp(text) is not { } ip || Redactor.ParseSubnet(v.Subnet) is not { } subnet) yield break;
             if (!Redactor.InSubnet(ip, subnet))
                 yield return new Problem(N("{0} has {1}, outside {2} ({3})"), [Named(n), ip.ToString(), v.Name, v.Subnet!.Trim()], n.Id);
         }
