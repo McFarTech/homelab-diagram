@@ -396,8 +396,8 @@ internal sealed class DeviceRenderer(Draw d)
         foreach (var key in ports.Keys.ToList())
         {
             var a = ports[key] with { Bottom = ports[key].Bottom with { Y = height } };
-            // a cable from below is drawn on into a row's jack only when it wouldn't cross what is under the row
-            if (a.OnRow) a = a with { LeadBelow = height <= B + band + 0.5 };
+            // a cable from below is drawn on into a row's jack behind what is under the row
+            if (a.OnRow) a = a with { Under = [.. regions.Where(r => r.Rect.Y >= B + band - 1).Select(r => r.Rect)] };
             // cables to ports without a row may enter anywhere along the edge (top: right of the folder tab),
             // leaving room for the speed tag on the right; the resting spot moves into that range too
             if (!a.OnRow)

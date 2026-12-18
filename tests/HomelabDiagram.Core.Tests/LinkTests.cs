@@ -37,13 +37,16 @@ public class FormatThreeTests
     }
 
     /// <summary>The snapshot was exported from the format 2 example before the change. If a deliberate rendering change breaks
-    /// this, regenerate it with HOMELAB_EXPORT_DIR (ExportTests) and say so in the commit.</summary>
+    /// this, regenerate it with UPDATE_SNAPSHOTS=1 dotnet test and say so in the commit.</summary>
     [Fact]
     public void The_example_saved_in_format_2_renders_as_before()
     {
         var before = File.ReadAllText(Repo.Path_("tests", "HomelabDiagram.Core.Tests", "Data", "example.v2.svg"));
         var p = AutoPlace.Apply(ProjectJson.Deserialize(V2));
-        Assert.Equal(before, SvgExporter.Export(p, new ExportOptions { Redacted = false }));
+        var now = SvgExporter.Export(p, new ExportOptions { Redacted = false });
+        if (Environment.GetEnvironmentVariable("UPDATE_SNAPSHOTS") == "1")
+            File.WriteAllText(Repo.Path_("tests", "HomelabDiagram.Core.Tests", "Data", "example.v2.svg"), before = now);
+        Assert.Equal(before, now);
     }
 
     [Fact]

@@ -183,8 +183,14 @@ public class PortRowTests
         Assert.Equal(TileOf(side, 0).Y, TileOf(side, 2).Y);
         Assert.True(TileOf(side, 0).X < TileOf(side, 1).X && TileOf(side, 1).X < TileOf(side, 2).X);
         Assert.True(side.Height < down.Height);
-        // a cable from below would cross the tiles: it stops at the edge; from above it runs into the jack
-        Assert.Null(side.Ports["p1"].Lead(false));
-        Assert.NotNull(side.Ports["p1"].Lead(true));
+        // a cable from below runs into the jack too, behind the tiles: none of its pieces crosses one
+        foreach (var card in new[] { down, side })
+        {
+            var a = card.Ports["p1"];
+            var lead = a.Lead(false)!;
+            Assert.Contains(new Pt(a.JackX, a.JackY + 18), lead.SelectMany(q => q));
+            foreach (var tile in card.Regions.Where(r => r.Kind == "hardware").Select(r => r.Rect).Where(r => r.X < a.JackX + 2 && r.Right > a.JackX - 2))
+                Assert.DoesNotContain(lead, piece => piece.Min(q => q.Y) < tile.Bottom && piece.Max(q => q.Y) > tile.Y);
+        }
     }
 }
