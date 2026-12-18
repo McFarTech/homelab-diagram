@@ -12,8 +12,25 @@ public sealed record PortAnchor(string PortId, Pt Top, Pt Bottom, bool OnRow)
     public (double Min, double Max)? SlideBottom { get; init; }
     /// <summary>Local y of the top of the jack, for a port on a port row (the second of two rows is lower).</summary>
     public double JackY { get; init; }
-    /// <summary>Local x of the middle of the jack, for a port on a port row (with two rows the cable meets the edge beside it).</summary>
+    /// <summary>Local x of the middle of the jack, for a port on a port row.</summary>
     public double JackX { get; init; }
+    /// <summary>Width of the jack, for a port on a port row.</summary>
+    public double JackW { get; init; }
+
+    /// <summary>
+    /// For a cable that meets the card at the edge <paramref name="fromAbove"/>, in local coordinates: the way on from that
+    /// edge into the jack (down or up the gap beside its column, then into its side), or null when the cable meets the edge
+    /// right over or under the jack (a single port row, or the jack's own side of two rows).
+    /// </summary>
+    public IReadOnlyList<Pt>? Lead(bool fromAbove)
+    {
+        if (!OnRow || JackW <= 0) return null;
+        var at = fromAbove ? Top : Bottom;
+        if (Math.Abs(at.X - JackX) < 1) return null;
+        var y = JackY + 18;
+        var side = at.X > JackX ? JackX + JackW / 2 : JackX - JackW / 2;
+        return [at, new Pt(at.X, y), new Pt(side, y)];
+    }
 }
 
 /// <summary>An insert position inside a container: draw the marker at <see cref="Y"/>, insert at child <see cref="Index"/>.</summary>

@@ -19,8 +19,9 @@ internal sealed class DeviceRenderer(Draw d)
     private const double PortPitch = 54;
     /// <summary>From one row of jacks to the next on a card with two port rows (a jack, its ticks and both labels).</summary>
     public const double RowPitch = 100;
-    /// <summary>With two port rows, how far left (upper jack) or right (lower jack) of the column's middle a cable meets the card.</summary>
-    public const double StackedCableOffset = 10;
+    /// <summary>With two port rows, how far from the side of its column a cable to the far row runs down the 10 px gap between
+    /// columns (each such cable keeps to its own jack's side of the gap).</summary>
+    public const double GapLead = 3;
     /// <summary>Longest field line on a card; longer values end in "…".</summary>
     private const double FieldLineMax = 360;
     /// <summary>Closest a cable enters to a card's left or right end.</summary>
@@ -178,30 +179,21 @@ internal sealed class DeviceRenderer(Draw d)
             var right = px;
             PortType? prev = null;
             var rows = new[] { new List<(Port Port, double Cx, double W)>(), new List<(Port Port, double Cx, double W)>() };
+            var colW = new List<double>();   // per column: the wider of its jacks
             var columns = twoRows ? (rowPorts.Count + 1) / 2 : rowPorts.Count;
             for (var c = 0; c < columns; c++)
             {
                 // one column: a port, or with two rows the odd port on top and the even one below it
                 var top = rowPorts[twoRows ? 2 * c : c];
                 var under = twoRows && 2 * c + 1 < rowPorts.Count ? rowPorts[2 * c + 1] : null;
-                var jw = JackWidth(top);
+                var tw = JackWidth(top);
+                var jw = Math.Max(tw, under is null ? 0 : JackWidth(under));
                 if (prev is not null && prev != top.Type) px += 12;
                 var cx = px + jw / 2;
-                rows[0].Add((top, cx, jw));
-                right = Math.Max(right, px + jw + 10);
-                if (under is not null)
-                {
-                    // the lower jack straight under the upper one (the wider of the two sets the column)
-                    var uw = JackWidth(under);
-                    if (uw > jw)
-                    {
-                        cx += (uw - jw) / 2;
-                        rows[0][^1] = (top, cx, jw);
-                        jw = uw;
-                        right = Math.Max(right, px + jw + 10);
-                    }
-                    rows[1].Add((under, cx, uw));
-                }
+                rows[0].Add((top, cx, tw));
+                if (under is not null) rows[1].Add((under, cx, JackWidth(under)));
+                colW.Add(jw);
+                right = px + jw + 10;
                 px += jw + 10;
                 prev = under?.Type ?? top.Type;
             }
@@ -209,13 +201,18 @@ internal sealed class DeviceRenderer(Draw d)
             {
                 var jy = B + 30 + r * RowPitch;
                 var room = LabelRoom(n, rows[r]);
+                // with two rows a name stays inside its column: the gaps beside it may carry a cable to the other row
+                if (twoRows)
+                    for (var i = 0; i < room.Length; i++) room[i] = Math.Min(room[i], colW[i] + 2 * (GapLead - 1));
                 for (var i = 0; i < rows[r].Count; i++)
                 {
                     var (port, cx, w) = rows[r][i];
-                    // two jacks in one column: their cables meet the card's edge a little left (upper) and right (lower)
-                    // of the column's middle, so they never lie on top of each other
-                    var ex = twoRows ? cx + (r == 0 ? -StackedCableOffset : StackedCableOffset) : cx;
-                    ports[port.Id] = new PortAnchor(port.Id, new Pt(ex, B), new Pt(ex, 0), true) { JackX = cx, JackY = jy };   // bottom set below
+                    // a cable from the jack's own side meets the edge right over (or under) it; one from the other row's side
+                    // meets it in the gap beside the column and is drawn down (or up) that gap into the jack (LinkRenderer.Leads)
+                    var gap = colW[i] / 2 + GapLead;
+                    var topX = twoRows && r == 1 ? cx + gap : cx;
+                    var bottomX = twoRows && r == 0 ? cx - gap : cx;
+                    ports[port.Id] = new PortAnchor(port.Id, new Pt(topX, B), new Pt(bottomX, 0), true) { JackX = cx, JackY = jy, JackW = w };   // bottom's y set below
                     body.Add(Jack(n, port, cx, jy, w, room[i]));
                 }
             }
@@ -398,7 +395,7 @@ internal sealed class DeviceRenderer(Draw d)
 
         foreach (var key in ports.Keys.ToList())
         {
-            var a = ports[key] with { Bottom = ports[key].Top with { Y = height } };
+            var a = ports[key] with { Bottom = ports[key].Bottom with { Y = height } };
             // cables to ports without a row may enter anywhere along the edge (top: right of the folder tab),
             // leaving room for the speed tag on the right; the resting spot moves into that range too
             if (!a.OnRow)

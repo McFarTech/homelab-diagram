@@ -106,7 +106,7 @@ public class PortRowTests
     }
 
     [Fact]
-    public void Two_rows_put_the_odd_ports_on_top_and_the_even_ports_straight_below_with_cables_apart()
+    public void Two_rows_put_the_odd_ports_on_top_and_the_even_ports_straight_below_and_lead_cables_from_the_far_side_into_their_jack()
     {
         string?[] names = ["Maple Gateway", "Studio Wi-Fi Access Point", "Automation Hub", "Living Room TV", null, "Garage Door Controller", "Backup NAS"];
         var one = Switch(names);
@@ -122,11 +122,26 @@ public class PortRowTests
             Assert.Equal(i % 2 == 0 ? top : top + DeviceRenderer.RowPitch, a.JackY);
         }
         // the lower jack sits straight under the upper one; their cables meet the card apart
-        Assert.Equal(layout.Ports["p1"].JackX, layout.Ports["p2"].JackX);
-        Assert.True(layout.Ports["p2"].JackX < layout.Ports["p3"].JackX);
-        var xs = layout.Ports.Values.Select(a => a.Top.X).ToList();
-        Assert.Equal(xs.Count, xs.Distinct().Count());
-        Assert.True(layout.Ports["p1"].Top.X < layout.Ports["p2"].Top.X);
+        var (upper, lower) = (layout.Ports["p1"], layout.Ports["p2"]);
+        Assert.Equal(upper.JackX, lower.JackX);
+        Assert.True(lower.JackX < layout.Ports["p3"].JackX);
+        foreach (var xs in new[] { layout.Ports.Values.Select(a => a.Top.X).ToList(), layout.Ports.Values.Select(a => a.Bottom.X).ToList() })
+            Assert.Equal(xs.Count, xs.Distinct().Count());
+        // from its own side a cable meets the edge right over (under) the jack; from the other side it meets it in the gap
+        // beside the column, between this jack and the next column's, and a lead takes it on into the jack's side
+        Assert.Equal(upper.JackX, upper.Top.X);
+        Assert.Equal(lower.JackX, lower.Bottom.X);
+        Assert.Null(upper.Lead(true));
+        Assert.Null(lower.Lead(false));
+        Assert.True(lower.Top.X > lower.JackX + lower.JackW / 2 && lower.Top.X < layout.Ports["p3"].JackX - layout.Ports["p3"].JackW / 2);
+        Assert.True(upper.Bottom.X < upper.JackX - upper.JackW / 2);
+        var down = lower.Lead(true)!;
+        Assert.Equal(lower.Top, down[0]);
+        Assert.Equal(new Pt(lower.JackX + lower.JackW / 2, lower.JackY + 18), down[^1]);
+        var up = upper.Lead(false)!;
+        Assert.Equal(new Pt(upper.JackX - upper.JackW / 2, upper.JackY + 18), up[^1]);
+        // one row: no leads
+        Assert.All(single.Ports.Values, a => { Assert.Null(a.Lead(true)); Assert.Null(a.Lead(false)); });
         // the card is taller for the second row and narrower than one row of seven
         Assert.True(layout.Height >= single.Height + DeviceRenderer.RowPitch - 1);
         Assert.True(layout.Width < single.Width);

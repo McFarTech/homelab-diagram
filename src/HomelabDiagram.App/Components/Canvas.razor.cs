@@ -989,6 +989,7 @@ public partial class Canvas
         {
             if (moved ? _moveStart.ContainsKey(c.A.CardId) || _moveStart.ContainsKey(c.B.CardId) : dragged.Contains(c.Link.Id)) continue;
             LinkRenderer.Render(State.Layout.Ctx, c).WriteTo(c.Over ? over : cables);
+            LinkRenderer.Leads(State.Layout, c)?.WriteTo(labels);
             LinkRenderer.Labels(State.Layout.Ctx, c)?.WriteTo(labels);
         }
         _cableCache = (State.Layout, skip, cables.ToString(), labels.ToString(), over.ToString());
@@ -1049,6 +1050,7 @@ public partial class Canvas
         var live = LiveCables();
         if (live.Count == 0) return _cableCache.Labels;
         var sb = new StringBuilder(_cableCache.Labels);
+        foreach (var c in live) LinkRenderer.Leads(State.Layout, c)?.WriteTo(sb);
         foreach (var c in live) LinkRenderer.Labels(State.Layout.Ctx, c)?.WriteTo(sb);
         return sb.ToString();
     }
