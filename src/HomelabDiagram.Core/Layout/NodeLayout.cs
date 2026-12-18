@@ -57,9 +57,6 @@ public sealed record PortAnchor(string PortId, Pt Top, Pt Bottom, bool OnRow)
         }
         return pieces;
     }
-        if (hi > y) pieces.Add([new Pt(JackX, y), new Pt(JackX, hi)]);
-        return pieces;
-    }
 }
 
 /// <summary>An insert position inside a container: draw the marker at <see cref="Y"/>, insert at child <see cref="Index"/>.</summary>
