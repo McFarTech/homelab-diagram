@@ -134,7 +134,7 @@ public sealed record DeviceNode : Node
     public ImmutableList<Port> Ports { get; init; } = [];
     /// <summary>Draw the jacks as a row on the card (switch, router). Otherwise cables attach to the card edge.</summary>
     public bool ShowPortRow { get; init; }
-    /// <summary>Rows of jacks when <see cref="ShowPortRow"/> is on: 2 puts the odd ports on top and the even ports below
+    /// <summary>Rows of jacks when showPortRow is on: 2 puts the odd ports on top and the even ports below
     /// them, like a rack switch. Missing or 1: one row.</summary>
     public int? PortRows { get; init; }
     public ImmutableList<HardwareItem> Hardware { get; init; } = [];
