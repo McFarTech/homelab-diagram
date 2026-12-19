@@ -73,7 +73,7 @@ public static class SvgExporter
         return region.Inflate(margin);
     }
 
-    /// <summary>The areas, then links between cards, then the cards, then links to something inside a card, then the labels
+    /// <summary>The areas, then links between cards, then the cards, then links to something inside a card, then cables' leads into jacks of a second port row, then the labels
     /// of all links (on top, so no line runs through one), in diagram coordinates (the canvas draws in the same order).</summary>
     public static void WriteScene(DiagramLayout layout, StringBuilder sb)
     {
@@ -87,6 +87,7 @@ public static class SvgExporter
         foreach (var c in layout.Links.Where(l => !l.Over)) LinkRenderer.Render(layout.Ctx, c).WriteTo(sb);
         foreach (var n in layout.Cards) Node(n);
         foreach (var c in layout.Links.Where(l => l.Over)) LinkRenderer.Render(layout.Ctx, c).WriteTo(sb);
+        foreach (var c in layout.Links) LinkRenderer.Leads(layout, c)?.WriteTo(sb);
         foreach (var c in layout.Links) LinkRenderer.Labels(layout.Ctx, c)?.WriteTo(sb);
     }
 }

@@ -10,6 +10,53 @@ public sealed record PortAnchor(string PortId, Pt Top, Pt Bottom, bool OnRow)
     public (double Min, double Max)? SlideTop { get; init; }
     /// <summary>Same for the bottom edge.</summary>
     public (double Min, double Max)? SlideBottom { get; init; }
+    /// <summary>Local y of the top of the jack, for a port on a port row (the second of two rows is lower).</summary>
+    public double JackY { get; init; }
+    /// <summary>Local x of the middle of the jack, for a port on a port row.</summary>
+    public double JackX { get; init; }
+    /// <summary>Width of the jack, for a port on a port row.</summary>
+    public double JackW { get; init; }
+    /// <summary>What the card draws under the port row (services, hardware, items…), in local coordinates: a lead from below
+    /// passes behind it.</summary>
+    public IReadOnlyList<Rect> Under { get; init; } = [];
+
+    /// <summary>
+    /// For a cable that meets the card at the edge <paramref name="fromAbove"/>: the way on from that edge into the middle of
+    /// the jack, in local coordinates, as pieces drawn one by one. Straight in from the jack's own side; from the other row's
+    /// side along the gap beside its column, then into the jack. It breaks where it would cross the port's number, its VLAN
+    /// marks, the name under it or anything drawn under the row (<see cref="Under"/>), as if it ran behind them.
+    /// Null for ports that aren't on a port row.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<Pt>>? Lead(bool fromAbove)
+    {
+        if (!OnRow || JackW <= 0) return null;
+        var at = fromAbove ? Top : Bottom;
+        var mid = new Pt(JackX, JackY + 18);
+        var straight = Math.Abs(at.X - JackX) < 1;
+        var skip = new List<(double Lo, double Hi)>();
+        if (straight && fromAbove) skip.Add((JackY - 19, JackY - 2));                       // the port's number
+        if (straight && !fromAbove) skip.AddRange([(JackY + 38, JackY + 52), (JackY + 62, JackY + 79)]);   // VLAN marks, its name
+        foreach (var r in Under)
+            if (at.X > r.X - 3 && at.X < r.Right + 3) skip.Add((r.Y - 4, r.Bottom + 4));
+        var (lo, hi) = (Math.Min(at.Y, mid.Y), Math.Max(at.Y, mid.Y));
+        var pieces = new List<List<Pt>>();
+        var y = lo;
+        foreach (var (sLo, sHi) in skip.Where(s => s.Hi > lo && s.Lo < hi).OrderBy(s => s.Lo))
+        {
+            if (sLo > y) pieces.Add([new Pt(at.X, y), new Pt(at.X, sLo)]);
+            y = Math.Max(y, sHi);
+        }
+        if (hi > y) pieces.Add([new Pt(at.X, y), new Pt(at.X, hi)]);
+        if (!straight)
+        {
+            // from the gap into the jack, joined to the piece that reaches the jack's height
+            var corner = new Pt(at.X, mid.Y);
+            if (pieces.Find(q => q[0] == corner) is { } first) first.Insert(0, mid);
+            else if (pieces.Find(q => q[^1] == corner) is { } last) last.Add(mid);
+            else pieces.Add([corner, mid]);
+        }
+        return pieces;
+    }
 }
 
 /// <summary>An insert position inside a container: draw the marker at <see cref="Y"/>, insert at child <see cref="Index"/>.</summary>

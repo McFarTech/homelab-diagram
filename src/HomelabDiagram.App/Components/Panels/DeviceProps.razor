@@ -48,6 +48,10 @@
     @if (Shown("ports", d.ShowPortRow))
     {
         <CheckField Label="@L["Show ports as a row"]" Value="d.ShowPortRow" Hint="@L["Like a switch: jacks with network ticks"]" ValueChanged="v => Set(d, d with { ShowPortRow = v })" />
+        @if (d.ShowPortRow)
+        {
+            <CheckField Label="@L["Two rows of ports"]" Value="d.PortRows == 2" Hint="@L["Odd ports on top, even ports below"]" ValueChanged="v => Set(d, d with { PortRows = v ? 2 : null })" />
+        }
     }
     <NumberField Label="@L["Minimum width"]" Value="d.W" Min="0" Step="8" Hint="@L["Leave empty to fit the content"]" ValueChanged="v => Set(d, d with { W = v })" />
     <OverlayPicker Overlays="OverlayNetworks" Selected="d.Overlays" Changed="v => Set(d, d with { Overlays = v })" />
@@ -98,6 +102,11 @@
         <h3>@L["Hardware"] <span class="count">@d.Hardware.Count</span></h3>
         <button type="button" class="btn ghost small" @onclick='() => Set(d, d with { Hardware = d.Hardware.Add(new HardwareItem { Icon = "glyph-cpu", Label = "CPU", Value = "New part" }) })'>@L["Add part"]</button>
     </div>
+    @if (d.Hardware.Count > 1 || d.HardwareColumns is not null)
+    {
+        <NumberField Label="@L["Columns"]" Value="d.HardwareColumns" Min="1" Max="Command.MaxHardwareColumns" Hint="@L["Left empty: one below the other. 2 or more puts them side by side."]"
+                     ValueChanged="v => Set(d, d with { HardwareColumns = v is { } n ? Math.Clamp((int)Math.Round(n), 1, Command.MaxHardwareColumns) : null })" />
+    }
     @for (var i = 0; i < d.Hardware.Count; i++)
     {
         var idx = i;

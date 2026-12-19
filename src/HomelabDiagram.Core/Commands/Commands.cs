@@ -147,6 +147,9 @@ public abstract record Command
     /// <summary>Most columns a device's services are drawn in.</summary>
     public const int MaxServiceColumns = 4;
 
+    /// <summary>Most columns a device's hardware tiles are drawn in.</summary>
+    public const int MaxHardwareColumns = 4;
+
     /// <summary>An absolute http:// or https:// address.</summary>
     public static bool IsWebUrl(string? s) =>
         Uri.TryCreate(s, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps);
@@ -174,6 +177,8 @@ public abstract record Command
                 CheckVlanRefs(p, d.Ssids.SelectMany(s => s.Vlans.Prepend(s.Vlan)));
                 CheckMembers(p, d);
                 if (d.ServiceColumns is < 1 or > MaxServiceColumns) throw Err($"serviceColumns must be 1–{MaxServiceColumns}");
+                if (d.HardwareColumns is < 1 or > MaxHardwareColumns) throw Err($"hardwareColumns must be 1–{MaxHardwareColumns}");
+                if (d.PortRows is < 1 or > 2) throw Err("portRows must be 1 or 2");
                 break;
             case InternetNode i: CheckPorts(p, i.Ports); break;
             case ZoneNode z:
@@ -186,7 +191,7 @@ public abstract record Command
                 if (a.H is < 40 or > 20000) throw Err("area height must be 40–20000");
                 break;
             case ItemNode i:
-                CheckVlanRefs(p, [i.Vlan, .. i.Overlays ?? []]);
+                CheckVlanRefs(p, [i.Vlan, .. i.Overlays ?? [], .. i.Networks.Select(x => x.Vlan)]);
                 if (i.Type.Length > MaxTypeLength) throw Err($"type must be at most {MaxTypeLength} characters (CT, VM, DOCKER, POOL…)");
                 if (i.Ref?.Length > MaxRefLength) throw Err($"ref must be at most {MaxRefLength} characters");
                 if (i.Exposure is not (null or "public" or "local")) throw Err("exposure must be public, local or null");
@@ -787,7 +792,7 @@ public sealed record SetVlan : Command
     }
 }
 
-/// <summary>Removes a VLAN and every reference to it (ports, devices, items, zones, SSIDs, links).</summary>
+/// <summary>Removes a VLAN and every reference to it (ports, devices, items and their networks, zones, SSIDs, links).</summary>
 public sealed record RemoveVlan : Command
 {
     public required string Id { get; init; }
@@ -809,7 +814,7 @@ public sealed record RemoveVlan : Command
             },
             InternetNode i => i with { Ports = [.. i.Ports.Select(Clean)] },
             ZoneNode z => z with { Vlan = Drop(z.Vlan) },
-            ItemNode i => i with { Vlan = Drop(i.Vlan), Overlays = Leave(i.Overlays, Id) },
+            ItemNode i => i with { Vlan = Drop(i.Vlan), Overlays = Leave(i.Overlays, Id), Networks = i.Networks.RemoveAll(x => x.Vlan == Id) },
             _ => n,
         };
         return CommandResult.Success(p with

@@ -31,7 +31,7 @@ public partial class Canvas
             if (!n.Ports.TryGetValue(portId, out var a)) continue;
             if (a.OnRow)
             {
-                var r = n.Abs(new Rect(a.Top.X - 29, n.BodyTop + 26, 58, 44)).Offset(shift.X, shift.Y);
+                var r = n.Abs(new Rect(a.JackX - 29, a.JackY - 4, 58, 44)).Offset(shift.X, shift.Y);
                 sb.Append($"<rect class=\"port-sel\" x=\"{F(r.X)}\" y=\"{F(r.Y)}\" width=\"{F(r.W)}\" height=\"{F(r.H)}\" rx=\"8\" fill=\"{color}\" fill-opacity=\"0.16\" stroke=\"{color}\" stroke-width=\"2.5\" vector-effect=\"non-scaling-stroke\" pointer-events=\"none\"/>");
             }
             else

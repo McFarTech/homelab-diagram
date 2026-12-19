@@ -127,6 +127,40 @@
     }
     <OverlayPicker Overlays="OverlayNetworks" Selected="g.Overlays" Changed="v => Set(g, g with { Overlays = v })" />
 </section>
+@if (!plain || g.Networks.Count > 0)
+{
+<section class="panel-section">
+    <div class="section-head">
+        <h3>@L["Other networks"] <span class="count">@g.Networks.Count</span></h3>
+        <button type="button" class="btn ghost small" disabled="@(!State.Project.Vlans.Any(v => !v.Overlay))"
+                @onclick="() => Set(g, g with { Networks = g.Networks.Add(new ItemNetwork { Vlan = NextNetwork(g) }) })">@L["Add network"]</button>
+    </div>
+    @if (g.Networks.Count == 0)
+    {
+        <p class="empty-inline">@L["For a firewall or router: every other network it has an address on, one line each on its card."]</p>
+    }
+    @for (var i = 0; i < g.Networks.Count; i++)
+    {
+        var idx = i;
+        var net = g.Networks[i];
+        <details class="item">
+            <summary><span class="item-title">@(State.Project.FindVlan(net.Vlan)?.Name ?? net.Vlan)</span><span class="item-sub">@net.Ip</span></summary>
+            <div class="item-body">
+                <SelectField Label="@L["Network"]" Value="@net.Vlan" Options="VlanOptions"
+                             ValueChanged='v => Set(g, g with { Networks = g.Networks.SetItem(idx, net with { Vlan = v ?? net.Vlan }) })' />
+                <IpField Label="@L["IP address"]" Value="@net.Ip" Network="@net.Vlan" NodeId="@g.Id"
+                         ValueChanged="v => Set(g, g with { Networks = g.Networks.SetItem(idx, net with { Ip = v }) })" />
+                <TextField Label="@L["Note"]" Value="@net.Note" Placeholder="@L["e.g. {0}", "igc1 · DHCP"]"
+                           ValueChanged="v => Set(g, g with { Networks = g.Networks.SetItem(idx, net with { Note = v }) })" />
+                <div class="item-actions">
+                    <button type="button" class="btn ghost small" disabled="@(idx == 0)" @onclick="() => Set(g, g with { Networks = Move(g.Networks, idx, -1) })">@L["Move up"]</button>
+                    <button type="button" class="btn danger-ghost small" @onclick="() => Set(g, g with { Networks = g.Networks.RemoveAt(idx) })">@L["Remove network"]</button>
+                </div>
+            </div>
+        </details>
+    }
+</section>
+}
 <ConnectForm NodeId="@g.Id" />
 <section class="panel-section">
     <div class="section-head">
@@ -196,6 +230,13 @@
 }
 
 @code {
+    /// <summary>The network a new line of "Other networks" starts on: the first one the item isn't on yet.</summary>
+    private string NextNetwork(ItemNode g)
+    {
+        var plainNets = State.Project.Vlans.Where(v => !v.Overlay).ToList();
+        return (plainNets.FirstOrDefault(v => v.Id != g.Vlan && g.Networks.All(x => x.Vlan != v.Id)) ?? plainNets[0]).Id;
+    }
+
     /// <summary>Move an item from its device into the device's zone for its type, or a new one: a chip. It stays selected.</summary>
     private void PutInZone(ItemNode g)
     {

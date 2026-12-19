@@ -134,7 +134,13 @@ public sealed record DeviceNode : Node
     public ImmutableList<Port> Ports { get; init; } = [];
     /// <summary>Draw the jacks as a row on the card (switch, router). Otherwise cables attach to the card edge.</summary>
     public bool ShowPortRow { get; init; }
+    /// <summary>Rows of jacks when showPortRow is on: 2 puts the odd ports on top and the even ports below
+    /// them, like a rack switch. Missing or 1: one row.</summary>
+    public int? PortRows { get; init; }
     public ImmutableList<HardwareItem> Hardware { get; init; } = [];
+    /// <summary>How many columns the hardware tiles are drawn in, side by side in list order (1–4; 1 = one below the other).
+    /// Missing: one below the other.</summary>
+    public int? HardwareColumns { get; init; }
     public ImmutableList<Service> Services { get; init; } = [];
     /// <summary>How many columns the services are drawn in, side by side in list order (1–4; 1 = one below the other).
     /// Missing: up to 3.</summary>
@@ -201,6 +207,9 @@ public sealed record ItemNode : Node
     public string? ClusterNode { get; init; }
     /// <summary>One row per app, dataset or share inside the item.</summary>
     public ImmutableList<ItemRow> Rows { get; init; } = [];
+    /// <summary>The networks it is on with an address of its own, besides its main one: a firewall's or router VM's
+    /// interfaces. Drawn as a line each on its card (network, address, note), above the rows.</summary>
+    public ImmutableList<ItemNetwork> Networks { get; init; } = [];
     /// <summary>Zone column (0-based) when the item sits directly in a zone, without a group.</summary>
     public int Column { get; init; }
     /// <summary>How many columns the items inside it are laid out in, on a wide card directly in a device (1–4; missing: one).
@@ -432,6 +441,18 @@ public sealed partial record PoolVdev
 
     [System.Text.RegularExpressions.GeneratedRegex(@"^\d+\s*[×x]\s", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
     private static partial System.Text.RegularExpressions.Regex CountPrefix();
+}
+
+/// <summary>A network an item is on (a firewall's interface): the network's key, its address there and a note (the
+/// interface's name, what it does).</summary>
+public sealed record ItemNetwork
+{
+    /// <summary>The network's key.</summary>
+    public string Vlan { get; init; } = "";
+    /// <summary>The item's address in that network.</summary>
+    public string? Ip { get; init; }
+    /// <summary>The interface's name or what it does there (igc1 · DHCP).</summary>
+    public string? Note { get; init; }
 }
 
 /// <summary>A row inside an item: an app in a container, a dataset or share in a pool.</summary>

@@ -168,7 +168,7 @@ public partial class Canvas
             {
                 if (onlyFree && State.Project.LinkAt(n.Node.Id, a.PortId) is not null) continue;
                 var hit = a.OnRow
-                    ? n.Abs(new Rect(a.Top.X - 26, n.BodyTop + 22, 52, 52)).Contains(p)
+                    ? n.Abs(new Rect(a.JackX - 26, a.JackY - 8, 52, 52)).Contains(p)
                     : Dist(p, n.Abs(a.Top)) < 14 || Dist(p, n.Abs(a.Bottom)) < 14;
                 if (hit) return (n, a);
             }
@@ -989,6 +989,7 @@ public partial class Canvas
         {
             if (moved ? _moveStart.ContainsKey(c.A.CardId) || _moveStart.ContainsKey(c.B.CardId) : dragged.Contains(c.Link.Id)) continue;
             LinkRenderer.Render(State.Layout.Ctx, c).WriteTo(c.Over ? over : cables);
+            LinkRenderer.Leads(State.Layout, c)?.WriteTo(labels);
             LinkRenderer.Labels(State.Layout.Ctx, c)?.WriteTo(labels);
         }
         _cableCache = (State.Layout, skip, cables.ToString(), labels.ToString(), over.ToString());
@@ -1049,6 +1050,7 @@ public partial class Canvas
         var live = LiveCables();
         if (live.Count == 0) return _cableCache.Labels;
         var sb = new StringBuilder(_cableCache.Labels);
+        foreach (var c in live) LinkRenderer.Leads(State.Layout, c)?.WriteTo(sb);
         foreach (var c in live) LinkRenderer.Labels(State.Layout.Ctx, c)?.WriteTo(sb);
         return sb.ToString();
     }
@@ -1240,7 +1242,7 @@ public partial class Canvas
         string F(double v) => SvgEl.F(v);
         if (a.OnRow)
         {
-            var rr = n.Abs(new Rect(a.Top.X - 29, n.BodyTop + 26, 58, 44));
+            var rr = n.Abs(new Rect(a.JackX - 29, a.JackY - 4, 58, 44));
             sb.Append($"<rect x=\"{F(rr.X)}\" y=\"{F(rr.Y)}\" width=\"{F(rr.W)}\" height=\"{F(rr.H)}\" rx=\"8\" fill=\"none\" stroke=\"{color}\" stroke-opacity=\"{F(opacity)}\" stroke-width=\"2\" pointer-events=\"none\"/>");
         }
         else

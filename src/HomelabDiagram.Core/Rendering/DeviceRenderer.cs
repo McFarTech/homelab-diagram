@@ -17,6 +17,11 @@ internal sealed class DeviceRenderer(Draw d)
     private const double TabGlyph = 24;
     private const double ColGap = 20;
     private const double PortPitch = 54;
+    /// <summary>From one row of jacks to the next on a card with two port rows (a jack, its ticks and both labels).</summary>
+    public const double RowPitch = 100;
+    /// <summary>With two port rows, how far from the side of its column a cable to the far row runs down the 10 px gap between
+    /// columns (each such cable keeps to its own jack's side of the gap).</summary>
+    public const double GapLead = 3;
     /// <summary>Longest field line on a card; longer values end in "…".</summary>
     private const double FieldLineMax = 360;
     /// <summary>Closest a cable enters to a card's left or right end.</summary>
@@ -163,30 +168,56 @@ internal sealed class DeviceRenderer(Draw d)
         // icons and text lines: links into the card keep off them
         regions.Add(Block(8, B + 8, headerRight, band - 12));
 
-        // ---- port row
+        // ---- port row (or two: odd ports on top, even ports straight below them, like a rack switch)
         var rowPorts = n.ShowPortRow ? n.Ports : [];
         if (rowPorts.Count > 0)
         {
-            band = Math.Max(band, 112);
-            var px = Math.Max(headerRight + 36, tabW + 24);
-            PortType? prev = null;
-            var jacks = new List<(Port Port, double Cx, double W)>();
-            foreach (var port in rowPorts)
-            {
-                var jw = port.Type switch { PortType.Sfp => 60.0, PortType.Coax or PortType.Other => 44.0, _ => 48.0 };
-                var pitch = jw + 10;
-                if (prev is not null && prev != port.Type) px += 12;
-                var cx = px + jw / 2;
-                jacks.Add((port, cx, jw));
-                ports[port.Id] = new PortAnchor(port.Id, new Pt(cx, B), new Pt(cx, 0), true);   // bottom set below
-                px += pitch;
-                prev = port.Type;
-            }
-            var room = LabelRoom(n, jacks);
-            for (var i = 0; i < jacks.Count; i++) body.Add(Jack(n, jacks[i].Port, jacks[i].Cx, B + 30, jacks[i].W, room[i]));
-            minW = Math.Max(minW, px + 14);
+            var twoRows = n.PortRows == 2 && rowPorts.Count > 1;
+            band = Math.Max(band, twoRows ? 112 + RowPitch : 112);
             var rowX = Math.Max(headerRight + 36, tabW + 24);
-            regions.Add(Block(rowX - 8, B + 12, px - rowX + 6, 96));   // jacks, their labels and what they connect to
+            var px = rowX;
+            var right = px;
+            PortType? prev = null;
+            var rows = new[] { new List<(Port Port, double Cx, double W)>(), new List<(Port Port, double Cx, double W)>() };
+            var colW = new List<double>();   // per column: the wider of its jacks
+            var columns = twoRows ? (rowPorts.Count + 1) / 2 : rowPorts.Count;
+            for (var c = 0; c < columns; c++)
+            {
+                // one column: a port, or with two rows the odd port on top and the even one below it
+                var top = rowPorts[twoRows ? 2 * c : c];
+                var under = twoRows && 2 * c + 1 < rowPorts.Count ? rowPorts[2 * c + 1] : null;
+                var tw = JackWidth(top);
+                var jw = Math.Max(tw, under is null ? 0 : JackWidth(under));
+                if (prev is not null && prev != top.Type) px += 12;
+                var cx = px + jw / 2;
+                rows[0].Add((top, cx, tw));
+                if (under is not null) rows[1].Add((under, cx, JackWidth(under)));
+                colW.Add(jw);
+                right = px + jw + 10;
+                px += jw + 10;
+                prev = under?.Type ?? top.Type;
+            }
+            for (var r = 0; r < rows.Length; r++)
+            {
+                var jy = B + 30 + r * RowPitch;
+                var room = LabelRoom(n, rows[r]);
+                // with two rows a name stays inside its column: the gaps beside it may carry a cable to the other row
+                if (twoRows)
+                    for (var i = 0; i < room.Length; i++) room[i] = Math.Min(room[i], colW[i] + 2 * (GapLead - 1));
+                for (var i = 0; i < rows[r].Count; i++)
+                {
+                    var (port, cx, w) = rows[r][i];
+                    // a cable from the jack's own side meets the edge right over (or under) it; one from the other row's side
+                    // meets it in the gap beside the column and is drawn down (or up) that gap into the jack (LinkRenderer.Leads)
+                    var gap = colW[i] / 2 + GapLead;
+                    var topX = twoRows && r == 1 ? cx + gap : cx;
+                    var bottomX = twoRows && r == 0 ? cx - gap : cx;
+                    ports[port.Id] = new PortAnchor(port.Id, new Pt(topX, B), new Pt(bottomX, 0), true) { JackX = cx, JackY = jy, JackW = w };   // bottom's y set below
+                    body.Add(Jack(n, port, cx, jy, w, room[i]));
+                }
+            }
+            minW = Math.Max(minW, right + 14);
+            regions.Add(Block(rowX - 8, B + 12, right - rowX + 6, twoRows ? 96 + RowPitch : 96));   // jacks, their labels and what they connect to
         }
 
         var y = B + band;
@@ -270,16 +301,22 @@ internal sealed class DeviceRenderer(Draw d)
             var x = 20.0;
             if (n.Hardware.Count > 0)
             {
+                // tiles in list order, left to right, wrapping after the device's number of columns (1: one below the other)
+                var cols = HardwareColumns(n);
+                var hwRows = (n.Hardware.Count + cols - 1) / cols;
+                var hwW = cols * (HwW + HwGap) - HwGap;
+                var hwH = 22 + hwRows * (HwH + HwGap) - HwGap;
                 body.Add(d.Text(x + 2, y0 + 12, Ctx.L("HARDWARE"), 11.5, T.Hardware, 700, ls: 1.4));
                 for (var i = 0; i < n.Hardware.Count; i++)
                 {
-                    var hy = y0 + 22 + i * (HwH + HwGap);
-                    body.Add(HardwareTile(n.Hardware[i], x, hy, HwW));
-                    regions.Add(Tile(n, "hardware", i, new Rect(x, hy, HwW, HwH)));
+                    var hx = x + i % cols * (HwW + HwGap);
+                    var hy = y0 + 22 + i / cols * (HwH + HwGap);
+                    body.Add(HardwareTile(n.Hardware[i], hx, hy, HwW));
+                    regions.Add(Tile(n, "hardware", i, new Rect(hx, hy, HwW, HwH)));
                 }
-                contentBottom = Math.Max(contentBottom, y0 + 22 + n.Hardware.Count * (HwH + HwGap) - HwGap);
-                regions.Add(Block(x, y0, HwW, 22 + n.Hardware.Count * (HwH + HwGap) - HwGap));
-                x += HwW + ColGap;
+                contentBottom = Math.Max(contentBottom, y0 + hwH);
+                regions.Add(Block(x, y0, hwW, hwH));
+                x += hwW + ColGap;
             }
             if (n.Services.Count > 0)
             {
@@ -358,7 +395,9 @@ internal sealed class DeviceRenderer(Draw d)
 
         foreach (var key in ports.Keys.ToList())
         {
-            var a = ports[key] with { Bottom = ports[key].Top with { Y = height } };
+            var a = ports[key] with { Bottom = ports[key].Bottom with { Y = height } };
+            // a cable from below is drawn on into a row's jack behind what is under the row
+            if (a.OnRow) a = a with { Under = [.. regions.Where(r => r.Rect.Y >= B + band - 1).Select(r => r.Rect)] };
             // cables to ports without a row may enter anywhere along the edge (top: right of the folder tab),
             // leaving room for the speed tag on the right; the resting spot moves into that range too
             if (!a.OnRow)
@@ -387,6 +426,8 @@ internal sealed class DeviceRenderer(Draw d)
     // the name under a jack: its short text, else what the cable leads to, else "free"
     private const double JackLabelSize = 10.5;
     private const int JackLabelWeight = 500;
+
+    private static double JackWidth(Port port) => port.Type switch { PortType.Sfp => 60.0, PortType.Coax or PortType.Other => 44.0, _ => 48.0 };
 
     private string JackLabel(DeviceNode n, Port port, out bool free)
     {
@@ -485,6 +526,11 @@ internal sealed class DeviceRenderer(Draw d)
     public static int ServiceColumns(DeviceNode n) =>
         Math.Max(1, Math.Min(n.ServiceColumns is { } c ? Math.Clamp(c, 1, Commands.Command.MaxServiceColumns) : 3, n.Services.Count));
 
+    /// <summary>How many columns the hardware tiles are drawn in: the device's own number (1–4), else 1 (one below the
+    /// other); never more than there are tiles.</summary>
+    public static int HardwareColumns(DeviceNode n) =>
+        Math.Max(1, Math.Min(n.HardwareColumns is { } c ? Math.Clamp(c, 1, Commands.Command.MaxHardwareColumns) : 1, n.Hardware.Count));
+
     /// <summary>A service or hardware tile: dragged to another place in its list on the canvas (not a link obstacle of its
     /// own: the block around the tiles is).</summary>
     private static HitRegion Tile(DeviceNode n, string kind, int index, Rect r) =>
@@ -535,7 +581,8 @@ internal sealed class DeviceRenderer(Draw d)
         if (gst.HasPool) return (_pool ??= new PoolRenderer(d, this)).Box(gst, x, y, w, card: true, null, extra);
         var g = d.Group("item-card");
         var col = Ctx.VlanColor(gst.Vlan, T.TrunkBorder);
-        var h = 84 + (gst.Rows.Count > 0 ? 8 + gst.Rows.Count * 21 : 0);
+        var netH = NetworksHeight(gst);
+        var h = 84 + netH + (gst.Rows.Count > 0 ? 8 + gst.Rows.Count * 21 : 0);
         g.Add(d.Rect(x, y, w, h + extra, rx: 12, fill: T.Panel, stroke: col + "99", sw: 1.5));
         g.Add(d.Icon(ZoneRenderer.IconOf(gst), x + 16, y + 14, 34));
         if (gst.Docker) g.Add(DockerBadge(x + 2, y + 2));
@@ -559,9 +606,39 @@ internal sealed class DeviceRenderer(Draw d)
             typeW = d.Width(type, 12, 500, true) + 12;
         }
         g.Add(d.Text(x + 60, y + 69, note, 12.5, T.Muted, maxWidth: w - 74 - typeW));
+        for (var k = 0; k < gst.Networks.Count; k++)
+            g.Add(NetworkLine(gst.Networks[k], x + 18, y + 84 + k * NetLineH, w - 36));
         for (var k = 0; k < gst.Rows.Count; k++)
-            g.Add(Row(gst.Rows[k], x + 18, y + 84 + k * 21, 160, w - 36));
+            g.Add(Row(gst.Rows[k], x + 18, y + 84 + netH + k * 21, 160, w - 36));
         return (g, h);
+    }
+
+    private const double NetLineH = 21;
+
+    /// <summary>Room the item's other networks take on its card (none: 0).</summary>
+    private static double NetworksHeight(ItemNode gst) => gst.Networks.Count > 0 ? 8 + gst.Networks.Count * NetLineH : 0;
+
+    /// <summary>
+    /// One of an item's other networks (a firewall's interface): a bar in the network's colour, its tag and name
+    /// ("VLAN 10 · Servers"), then the item's address there in that colour and the note.
+    /// </summary>
+    private SvgEl NetworkLine(ItemNetwork net, double x, double y, double w)
+    {
+        var g = d.Group("item-network");
+        var col = Ctx.VlanColor(net.Vlan);
+        g.Add(d.Fill(x + 4, y + 2, 5, 14, col, 1.5));
+        const double addrDx = 190;
+        g.Add(d.Text(x + 18, y + 13, Ctx.VlanTag(net.Vlan), 12.5, T.Text, 600, maxWidth: addrDx - 26));
+        var ax = x + addrDx;
+        if (!string.IsNullOrWhiteSpace(net.Ip))
+        {
+            var ip = Ctx.Sub(net.Ip!);
+            g.Add(d.Text(ax, y + 13, ip, 11.5, col, 500, mono: true, maxWidth: w - addrDx));
+            ax += d.Width(ip, 11.5, 500, true) + 10;
+        }
+        if (!string.IsNullOrWhiteSpace(net.Note) && ax < x + w - 20)
+            g.Add(d.Text(ax, y + 13, net.Note, 11.5, T.Muted, maxWidth: x + w - ax));
+        return g;
     }
 
     /// <summary>Room for the note on an item card <paramref name="w"/> wide (the type at the right takes some, unless the note

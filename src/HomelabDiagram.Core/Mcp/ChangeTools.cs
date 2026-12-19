@@ -691,7 +691,7 @@ internal static partial class ChangeTools
                             + d.Ssids.Count(s => s.Vlan == vlan || s.Vlans.Contains(vlan)) + (d.Overlays?.Contains(vlan) == true ? 1 : 0),
             InternetNode i => i.Ports.Count(x => x.Untagged == vlan || x.Tagged.Contains(vlan)),
             ZoneNode z => z.Vlan == vlan ? 1 : 0,
-            ItemNode i => (i.Vlan == vlan ? 1 : 0) + (i.Overlays?.Contains(vlan) == true ? 1 : 0),
+            ItemNode i => (i.Vlan == vlan ? 1 : 0) + (i.Overlays?.Contains(vlan) == true ? 1 : 0) + i.Networks.Count(x => x.Vlan == vlan),
             AreaNode ar => ar.Vlan == vlan ? 1 : 0,
             _ => 0,
         }) + p.Links.Count(l => l.Vlan == vlan);

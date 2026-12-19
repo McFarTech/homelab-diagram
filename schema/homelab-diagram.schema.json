@@ -385,6 +385,13 @@
                 "description": "Draw the jacks as a row on the card (switch, router). Otherwise cables attach to the card edge.",
                 "type": "boolean"
               },
+              "portRows": {
+                "description": "Rows of jacks when showPortRow is on: 2 puts the odd ports on top and the even ports below them, like a rack switch. Missing or 1: one row.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
               "hardware": {
                 "type": "array",
                 "items": {
@@ -410,6 +417,13 @@
                     }
                   }
                 }
+              },
+              "hardwareColumns": {
+                "description": "How many columns the hardware tiles are drawn in, side by side in list order (1–4; 1 = one below the other). Missing: one below the other.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
               },
               "services": {
                 "type": "array",
@@ -856,6 +870,34 @@
                       ]
                     },
                     "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "networks": {
+                "description": "The networks it is on with an address of its own, besides its main one: a firewall's or router VM's interfaces. Drawn as a line each on its card (network, address, note), above the rows.",
+                "type": "array",
+                "items": {
+                  "description": "A network an item is on (a firewall's interface): the network's key, its address there and a note (the interface's name, what it does).",
+                  "type": "object",
+                  "properties": {
+                    "vlan": {
+                      "description": "The network's key.",
+                      "type": "string"
+                    },
+                    "ip": {
+                      "description": "The item's address in that network.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "note": {
+                      "description": "The interface's name or what it does there (igc1 · DHCP).",
                       "type": [
                         "string",
                         "null"

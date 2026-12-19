@@ -36,14 +36,17 @@ public class FormatTwoTests
     }
 
     /// <summary>The snapshot was exported from the format 1 example before the rename (only the card's class name changed since).
-    /// If a deliberate rendering change breaks this, regenerate it with HOMELAB_EXPORT_DIR (ExportTests) and say so in the commit.</summary>
+    /// If a deliberate rendering change breaks this, regenerate it with UPDATE_SNAPSHOTS=1 dotnet test and say so in the commit.</summary>
     [Fact]
     public void The_example_saved_in_format_1_renders_as_before_the_rename()
     {
         var before = File.ReadAllText(Repo.Path_("tests", "HomelabDiagram.Core.Tests", "Data", "example.v1.svg"))
             .Replace("class=\"guest-card\"", "class=\"item-card\"");
         var p = AutoPlace.Apply(ProjectJson.Deserialize(V1));
-        Assert.Equal(before, SvgExporter.Export(p, new ExportOptions { Redacted = false }));
+        var now = SvgExporter.Export(p, new ExportOptions { Redacted = false });
+        if (Environment.GetEnvironmentVariable("UPDATE_SNAPSHOTS") == "1")
+            File.WriteAllText(Repo.Path_("tests", "HomelabDiagram.Core.Tests", "Data", "example.v1.svg"), before = now);
+        Assert.Equal(before, now);
     }
 
     [Fact]
